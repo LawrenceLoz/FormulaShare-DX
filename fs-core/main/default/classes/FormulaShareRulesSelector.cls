@@ -205,6 +205,40 @@ public virtual inherited sharing class FormulaShareRulesSelector {
     }
 
 
+    // Returns labels of rules which exist in custom metadata but aren't returned by the same
+    // query used to display rules (getAllRulesWithSecurityEnforced). SOQL omits rule records when
+    // the running user lacks access (e.g. field-level security) to an object or field referenced
+    // in the rule's metadata relationship fields, whereas getAll() returns all records regardless
+    public List<String> getLabelsOfInaccessibleRules() {
+        Map<String,String> allLabelsByName = new Map<String,String>();
+        for(FormulaShare_Rule__mdt rule : FormulaShare_Rule__mdt.getAll().values()) {
+            if(rule.Object_Shared__c != null) {
+                allLabelsByName.put(rule.DeveloperName, rule.MasterLabel);
+            }
+        }
+
+        String query = getQueryWithCondition('Object_Shared__c != null') + ' WITH USER_MODE';
+        Set<String> queriedNames = new Set<String>();
+        for(FormulaShare_Rule__mdt rule : (List<FormulaShare_Rule__mdt>) Database.query(query)) {
+            queriedNames.add(rule.DeveloperName);
+        }
+
+        return getLabelsMissingFromQuery(allLabelsByName, queriedNames);
+    }
+
+    @TestVisible
+    private static List<String> getLabelsMissingFromQuery(Map<String,String> allLabelsByName, Set<String> queriedNames) {
+        List<String> missingLabels = new List<String>();
+        for(String developerName : allLabelsByName.keySet()) {
+            if(!queriedNames.contains(developerName)) {
+                missingLabels.add(allLabelsByName.get(developerName));
+            }
+        }
+        missingLabels.sort();
+        return missingLabels;
+    }
+
+
     // Enforce security option used when calling from context where CMDT influences UI
     public Map<String,String> selectObjectsWithRules(Boolean enforceSecurity) {
         Map<String,String> objMap = new Map<String,String>();

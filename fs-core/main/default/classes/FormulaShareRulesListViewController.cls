@@ -248,6 +248,16 @@ public with sharing class FormulaShareRulesListViewController {
     return orwList;
   }
 
+  // Labels of rules in custom metadata which the current user can't see in the rules list,
+  // typically because of missing object or field permissions for fields referenced by the rule
+  @AuraEnabled(cacheable=true)
+  public static List<String> getInaccessibleRuleLabels() {
+    List<String> labels = new FormulaShareInjectionService()
+      .getRulesSelector()
+      .getLabelsOfInaccessibleRules();
+    return labels != null ? labels : new List<String>();
+  }
+
   @AuraEnabled
   public static void recalculateSharing(String objectApiName) {
     system.debug(objectApiName);

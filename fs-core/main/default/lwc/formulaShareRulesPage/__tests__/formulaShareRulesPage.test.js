@@ -1,5 +1,15 @@
 import { createElement } from 'lwc';
 import FormulaShareRulesPage from 'c/formulaShareRulesPage';
+import getInaccessibleRuleLabels from '@salesforce/apex/FormulaShareRulesListViewController.getInaccessibleRuleLabels';
+
+jest.mock(
+    '@salesforce/apex/FormulaShareRulesListViewController.getInaccessibleRuleLabels',
+    () => {
+        const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
+        return { default: createApexTestWireAdapter(jest.fn()) };
+    },
+    { virtual: true }
+);
 
 describe('c-formula-share-rules-page', () => {
     afterEach(() => {
@@ -142,5 +152,46 @@ describe('c-formula-share-rules-page', () => {
             const innerHTML = pageHeader.innerHTML;
             expect(innerHTML).toBe(numberOfRows + ' items');
         })
+    });
+    it('Shows warning when rules are inaccessible', async () => {
+        const element = createElement('c-formula-share-rules-page', {
+            is: FormulaShareRulesPage
+        });
+        document.body.appendChild(element);
+
+        getInaccessibleRuleLabels.emit(['Invoice sharing TM', 'Invoices with TM']);
+        await Promise.resolve();
+
+        const warning = element.shadowRoot.querySelector('[data-element-id="inaccessibleRulesWarning"]');
+        expect(warning).not.toBeNull();
+        expect(warning.textContent).toContain("2 rules exist but aren't visible to you");
+        expect(warning.textContent).toContain('"Invoice sharing TM", "Invoices with TM"');
+    });
+
+    it('Shows singular warning for one inaccessible rule', async () => {
+        const element = createElement('c-formula-share-rules-page', {
+            is: FormulaShareRulesPage
+        });
+        document.body.appendChild(element);
+
+        getInaccessibleRuleLabels.emit(['Invoice sharing TM']);
+        await Promise.resolve();
+
+        const warning = element.shadowRoot.querySelector('[data-element-id="inaccessibleRulesWarning"]');
+        expect(warning.textContent).toContain("1 rule exists but isn't visible to you");
+        expect(warning.textContent).toContain("This rule can't be shown or managed here");
+    });
+
+    it('Hides warning when all rules are accessible', async () => {
+        const element = createElement('c-formula-share-rules-page', {
+            is: FormulaShareRulesPage
+        });
+        document.body.appendChild(element);
+
+        getInaccessibleRuleLabels.emit([]);
+        await Promise.resolve();
+
+        const warning = element.shadowRoot.querySelector('[data-element-id="inaccessibleRulesWarning"]');
+        expect(warning).toBeNull();
     });
 });

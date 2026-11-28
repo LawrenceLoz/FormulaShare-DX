@@ -79,6 +79,29 @@
   </c-formula-share-rules-page-subheader>
 
 
+  <template if:true={showInaccessibleRulesWarning}>
+    <div role="alert" data-element-id="inaccessibleRulesWarning">
+      <div class="slds-p-vertical_small slds-text-align_center slds-theme_warning slds-theme_alert-texture">
+        <h1 class="slds-text-heading_small">
+          Some rules are not accessible
+        </h1>
+      </div>
+      <div class="slds-p-horizontal_x-small slds-p-bottom_large slds-p-top_small slds-text-align_center slds-theme_default">
+        <div class="slds-grid">
+          <div class="slds-col slds-size_1-of-12"></div>
+          <div class="slds-text-longform slds-col slds-size_10-of-12">
+            <p>{inaccessibleRulesMessage}</p>
+            <p>
+              Check that you have access to all objects and fields used in the rule through object and field level security.
+              Refresh this page once access has been updated.
+            </p>
+          </div>
+          <div class="slds-col slds-size_1-of-12"></div>
+        </div>
+      </div>
+    </div>
+  </template>
+
   <template if:true={oneRuleAndNoBatch}>
     <c-formula-share-schedule-batch-illustration
         onopenschedulebatch={handleOpenScheduleBatch}

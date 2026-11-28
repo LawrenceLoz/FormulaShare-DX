@@ -1,11 +1,37 @@
 import { LightningElement, wire } from 'lwc';
 import rulesPageIcon from '@salesforce/resourceUrl/RulesPageIcon';
 import isFullOrTargetedBatchScheduled from '@salesforce/apex/FormulaShareRulesPageController.isFullOrTargetedBatchScheduled';
+import getInaccessibleRuleLabels from '@salesforce/apex/FormulaShareRulesListViewController.getInaccessibleRuleLabels';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 
 export default class FormulaShareRulesPage extends LightningElement {
     rulesPageIcon = rulesPageIcon;
     initialBatchScheduled;
+
+    // Rules which exist in custom metadata but can't be queried by this user
+    inaccessibleRuleLabels = [];
+
+    @wire(getInaccessibleRuleLabels)
+    wiredInaccessibleRules({ error, data }) {
+        if (data) {
+            this.inaccessibleRuleLabels = data;
+        }
+        if (error) {
+            console.error('Error checking rule accessibility:', error);
+        }
+    }
+
+    get showInaccessibleRulesWarning() {
+        return this.inaccessibleRuleLabels && this.inaccessibleRuleLabels.length > 0;
+    }
+
+    get inaccessibleRulesMessage() {
+        const labels = this.inaccessibleRuleLabels;
+        const list = labels.map(label => `"${label}"`).join(', ');
+        return labels.length === 1
+            ? `1 rule exists but isn't visible to you: ${list}. This rule can't be shown or managed here, and may not be processed correctly.`
+            : `${labels.length} rules exist but aren't visible to you: ${list}. These rules can't be shown or managed here, and may not be processed correctly.`;
+    }
 
     @wire(isFullOrTargetedBatchScheduled)
     wiredBatchStatus({ error, data }) {

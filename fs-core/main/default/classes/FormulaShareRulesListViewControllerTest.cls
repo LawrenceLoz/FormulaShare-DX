@@ -309,6 +309,47 @@ public with sharing class FormulaShareRulesListViewControllerTest {
     }
 
 
+    @IsTest
+    public static void testGetInaccessibleRuleLabelsRuns() {
+        System.runAs(FormulaShareTestUtils.getAdmin()) {
+            // Rules in org metadata vary, so only check the comparison executes and returns a list
+            List<String> labels = FormulaShareRulesListViewController.getInaccessibleRuleLabels();
+            System.assertNotEquals(null, labels, 'Expected a list (empty if all rules accessible)');
+        }
+    }
+
+    @IsTest
+    public static void testGetInaccessibleRuleLabelsWithMockedSelector() {
+        setMocks();
+        System.runAs(FormulaShareTestUtils.getAdmin()) {
+            // Mocked selector returns null - controller should return an empty list
+            List<String> labels = FormulaShareRulesListViewController.getInaccessibleRuleLabels();
+            System.assertEquals(0, labels.size(), 'Expected empty list when selector returns nothing');
+        }
+    }
+
+    @IsTest
+    public static void testLabelsMissingFromQuery() {
+        System.runAs(FormulaShareTestUtils.getAdmin()) {
+            Map<String,String> allLabelsByName = new Map<String,String>{
+                'Visible_Rule' => 'Visible rule',
+                'Hidden_Rule_B' => 'B hidden rule',
+                'Hidden_Rule_A' => 'A hidden rule'
+            };
+            Set<String> queriedNames = new Set<String>{ 'Visible_Rule' };
+
+            List<String> missing = FormulaShareRulesSelector.getLabelsMissingFromQuery(allLabelsByName, queriedNames);
+
+            System.assertEquals(2, missing.size(), 'Expected two rules missing from query');
+            System.assertEquals('A hidden rule', missing[0], 'Expected labels sorted alphabetically');
+            System.assertEquals('B hidden rule', missing[1], 'Expected labels sorted alphabetically');
+
+            List<String> noneMissing = FormulaShareRulesSelector.getLabelsMissingFromQuery(allLabelsByName, allLabelsByName.keySet());
+            System.assertEquals(0, noneMissing.size(), 'Expected no rules missing when all queried');
+        }
+    }
+
+
 //    To fix - failing when no rules
 //    
 //    @IsTest
