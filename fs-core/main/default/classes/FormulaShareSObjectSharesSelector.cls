@@ -27,7 +27,11 @@ public inherited sharing class FormulaShareSObjectSharesSelector extends fflib_S
     public List<Schema.SObjectField> fields = new List<Schema.SObjectField>();
 
     public FormulaShareSObjectSharesSelector(Schema.SObjectType type, Schema.SObjectType parentType) {
-        super(false, DataAccess.USER_MODE);
+        // Runs in SYSTEM_MODE and without sharing: used only by background sharing calculation, which
+        // must see existing shares on every record in scope (USER_MODE would also enforce record sharing,
+        // so shares on records the running user can't see would be missed). Queries are executed via
+        // FormulaShareWithoutSharingQuery for this reason.
+        super(false, DataAccess.SYSTEM_MODE);
         this.type = type;
         this.parentType = parentType;
 
@@ -76,7 +80,7 @@ public inherited sharing class FormulaShareSObjectSharesSelector extends fflib_S
         String query = newQueryFactory().setCondition(condition).toSOQL();
         System.debug('query : '+query);
 
-        List<SObject> results = Database.query(query);
+        List<SObject> results = FormulaShareWithoutSharingQuery.query(query);
         system.debug('results: '+results);
         return results;
     }

@@ -31,9 +31,12 @@ public virtual inherited sharing class FormulaShareSObjectsSelector extends ffli
     // and that may not be filterable in SOQL (e.g. long text area fields).
     protected Set<String> selectOnlyFieldStrings = new Set<String>();
 
-    // Runs in SYSTEM_MODE: this selector is used exclusively by background automation
-    // (trigger pipeline, batch jobs) which must query rule-referenced fields regardless
-    // of the running user's FLS. UI-facing queries use FormulaShareSObjectsSelectorUI instead.
+    // Runs in SYSTEM_MODE and without sharing: this selector is used exclusively by background
+    // automation (trigger pipeline, batch jobs, Apex and flow requests) which must query rule-referenced
+    // fields regardless of the running user's FLS, and must see every record in scope regardless of
+    // the running user's record access (otherwise sharing for records the user can't see is never
+    // calculated). Queries are executed via FormulaShareWithoutSharingQuery for this reason.
+    // UI-facing queries use FormulaShareSObjectsSelectorUI instead.
     public FormulaShareSObjectsSelector(Schema.SObjectType type) {
         super(false, DataAccess.SYSTEM_MODE);
         this.type = type;
@@ -63,7 +66,7 @@ public virtual inherited sharing class FormulaShareSObjectsSelector extends ffli
 
     public Database.QueryLocator selectAllLocator() {
         fields.addAll(fieldsSet);
-        return Database.getQueryLocator(
+        return FormulaShareWithoutSharingQuery.getQueryLocator(
             newQueryFactory().toSOQL()
         );
     }
@@ -74,7 +77,7 @@ public virtual inherited sharing class FormulaShareSObjectsSelector extends ffli
         fields.addAll(fieldsSet);
         fflib_QueryFactory factory = newQueryFactory();
 
-        return Database.getQueryLocator(
+        return FormulaShareWithoutSharingQuery.getQueryLocator(
             factory
                 .setCondition('Id = NULL')
                 .toSOQL()
@@ -85,7 +88,7 @@ public virtual inherited sharing class FormulaShareSObjectsSelector extends ffli
         fields.addAll(fieldsSet);
         fflib_QueryFactory factory = newQueryFactory();
 
-        return Database.getQueryLocator(
+        return FormulaShareWithoutSharingQuery.getQueryLocator(
             factory
                 .setCondition(filterField + ' = ' + filterCondition)
                 .toSOQL()
@@ -130,7 +133,7 @@ public virtual inherited sharing class FormulaShareSObjectsSelector extends ffli
         factory.setCondition(condition);
         System.debug('SOQL with condition: '+factory.toSOQL());
 
-        List<SObject> queriedRecords = Database.query(factory.toSOQL());
+        List<SObject> queriedRecords = FormulaShareWithoutSharingQuery.query(factory.toSOQL());
         System.debug('Result: '+queriedRecords);
 
         return queriedRecords;
